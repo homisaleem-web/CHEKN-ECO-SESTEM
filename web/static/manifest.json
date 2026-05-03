@@ -1,0 +1,11 @@
+{
+  "name": "تطبيق المشرف الميداني - الدواجن",
+  "short_name": "مشرف الدواجن",
+  "start_url": "/mobile",
+  "display": "standalone",
+  "background_color": "#f3f7f6",
+  "theme_color": "#0f766e",
+  "lang": "ar",
+  "dir": "rtl",
+  "description": "واجهة موبايل للمشرف لإدخال السجل اليومي للدفعات من الجوال."
+}

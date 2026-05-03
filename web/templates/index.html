@@ -3,120 +3,356 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>بوابة المزرعة الذكية - Poultry Management</title>
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐓</text></svg>">
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+    <title>منظومة الدواجن الذكية</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-    <div class="app-container">
-        <!-- Sidebar -->
+    <div class="bg-orb orb-1"></div>
+    <div class="bg-orb orb-2"></div>
+
+    <div class="app-shell">
         <aside class="sidebar">
-            <div class="logo">
-                <i class="fa-solid fa-feather-pointed"></i>
-                <h2>منظومة الدواجن</h2>
+            <div class="brand">
+                <div class="brand-mark"><i class="fa-solid fa-feather-pointed"></i></div>
+                <div>
+                    <h2>منظومة الدواجن</h2>
+                    <p>إدارة العنابر والدورات اليومية</p>
+                </div>
             </div>
+
             <nav class="nav-menu">
-                <a href="#" class="active" onclick="showSection('dashboard')"><i class="fa-solid fa-chart-line"></i> لوحة القياس</a>
-                <a href="#" onclick="showSection('warehouses')"><i class="fa-solid fa-warehouse"></i> العنابر</a>
-                <a href="#" onclick="showSection('batches')"><i class="fa-solid fa-clipboard-list"></i> الدفعات (ملف متكامل)</a>
+                <button type="button" class="nav-link active" data-section="dashboard">
+                    <i class="fa-solid fa-chart-pie"></i>
+                    <span>لوحة المتابعة</span>
+                </button>
+                <button type="button" class="nav-link" data-section="warehouses">
+                    <i class="fa-solid fa-warehouse"></i>
+                    <span>العنابر</span>
+                </button>
+                <button type="button" class="nav-link" data-section="batches">
+                    <i class="fa-solid fa-clipboard-list"></i>
+                    <span>الدورات</span>
+                </button>
             </nav>
+
+            <div class="sidebar-note">
+                <h3>متابعة أسرع</h3>
+                <p>الوصول إلى أحدث الدورات والسجلات اليومية من نفس الصفحة بدون نوافذ منبثقة مزعجة.</p>
+            </div>
         </aside>
 
-        <!-- Main Content -->
         <main class="main-content">
-            <header class="top-header">
-                <div class="header-title">
-                    <h1 id="page-title"><i class="fa-solid fa-house-chimney"></i> النظرة العامة</h1>
+            <header class="topbar">
+                <div>
+                    <p class="eyebrow">إدارة تشغيلية يومية</p>
+                    <h1 id="page-title">لوحة المتابعة</h1>
+                    <p class="page-subtitle" id="page-subtitle">ملخص سريع لأداء الدورات وحركة العنابر.</p>
                 </div>
-                <div class="header-actions">
-                    <button class="btn btn-icon theme-toggle" id="theme-toggle"><i class="fa-solid fa-moon"></i></button>
+                <div class="topbar-actions">
+                    <button type="button" class="btn btn-soft" id="refresh-btn">
+                        <i class="fa-solid fa-rotate"></i>
+                        <span>تحديث</span>
+                    </button>
+                    <button type="button" class="btn btn-icon" id="theme-toggle" aria-label="تبديل الوضع">
+                        <i class="fa-solid fa-moon"></i>
+                    </button>
                 </div>
             </header>
 
-            <!-- Dashboard Section -->
-            <div id="sec-dashboard" class="page-section active">
-                <section class="kpi-grid">
-                    <div class="kpi-card glass">
+            <section class="hero-card">
+                <div>
+                    <p class="eyebrow">نظرة عامة</p>
+                    <h2>واجهة أوضح لإدارة الدورة اليومية</h2>
+                    <p>تم ترتيب الشاشات لتقليل الخطوات: متابعة، إضافة، بحث، ثم مراجعة السجلات اليومية عند الحاجة.</p>
+                </div>
+                <div class="hero-actions">
+                    <button type="button" class="btn btn-primary" data-open-form="batch-form">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>إضافة دورة</span>
+                    </button>
+                    <button type="button" class="btn btn-outline" data-open-form="warehouse-form">
+                        <i class="fa-solid fa-warehouse"></i>
+                        <span>إضافة عنبر</span>
+                    </button>
+                </div>
+            </section>
+
+            <div class="feedback-banner" id="feedback-banner" hidden></div>
+
+            <section id="sec-dashboard" class="page-section active">
+                <div class="kpi-grid">
+                    <article class="kpi-card">
                         <div class="kpi-icon info"><i class="fa-solid fa-layer-group"></i></div>
-                        <div class="kpi-data"><h3>إجمالي الدفعات</h3><h2 id="kpi-batches">--</h2></div>
-                    </div>
-                    <div class="kpi-card glass">
+                        <div>
+                            <p>إجمالي الدورات</p>
+                            <h3 id="kpi-batches">--</h3>
+                        </div>
+                    </article>
+                    <article class="kpi-card">
                         <div class="kpi-icon success"><i class="fa-solid fa-sack-dollar"></i></div>
-                        <div class="kpi-data"><h3>صافي الأرباح (ريال)</h3><h2 id="kpi-profit">--</h2></div>
-                    </div>
-                    <div class="kpi-card glass">
-                        <div class="kpi-icon warning"><i class="fa-solid fa-crow"></i></div>
-                        <div class="kpi-data"><h3>إجمالي الطيور</h3><h2 id="kpi-chicks">--</h2></div>
-                    </div>
-                    <div class="kpi-card glass">
+                        <div>
+                            <p>صافي الأرباح</p>
+                            <h3 id="kpi-profit">--</h3>
+                        </div>
+                    </article>
+                    <article class="kpi-card">
+                        <div class="kpi-icon warning"><i class="fa-solid fa-dove"></i></div>
+                        <div>
+                            <p>إجمالي الطيور</p>
+                            <h3 id="kpi-chicks">--</h3>
+                        </div>
+                    </article>
+                    <article class="kpi-card">
                         <div class="kpi-icon danger"><i class="fa-solid fa-heart-crack"></i></div>
-                        <div class="kpi-data"><h3>معدل النفوق %</h3><h2 id="kpi-mortality">--</h2></div>
-                    </div>
-                </section>
-                <div class="panel glass full-width">
+                        <div>
+                            <p>معدل النفوق</p>
+                            <h3 id="kpi-mortality">--</h3>
+                        </div>
+                    </article>
+                </div>
+
+                <section class="panel">
                     <div class="panel-header">
-                        <h3><i class="fa-solid fa-clock-rotate-left"></i> أحدث الدفعات المسجلة</h3>
+                        <div>
+                            <h3><i class="fa-solid fa-clock-rotate-left"></i> أحدث الدورات</h3>
+                            <p>عرض سريع لأحدث البيانات المسجلة.</p>
+                        </div>
+                        <div class="search-box">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <input type="search" id="dashboard-search" placeholder="ابحث برقم الدورة أو العنبر">
+                        </div>
                     </div>
-                    <div class="table-responsive">
+                    <div class="table-wrap">
                         <table class="modern-table">
-                            <thead><tr><th>الدفعة</th><th>العنبر</th><th>تاريخ الدخول</th><th>طيور</th><th>النافق</th><th>الربح/الخسارة</th><th>الحالة</th></tr></thead>
+                            <thead>
+                                <tr>
+                                    <th>الدورة</th>
+                                    <th>العنبر</th>
+                                    <th>تاريخ الدخول</th>
+                                    <th>الطيور</th>
+                                    <th>النفوق</th>
+                                    <th>النتيجة</th>
+                                    <th>الحالة</th>
+                                </tr>
+                            </thead>
                             <tbody id="dash-batches"></tbody>
                         </table>
                     </div>
-                </div>
-            </div>
-
-            <!-- Warehouses Section -->
-            <div id="sec-warehouses" class="page-section" style="display:none;">
-                <div class="panel glass full-width">
-                    <div class="panel-header">
-                        <h3><i class="fa-solid fa-warehouse"></i> قائمة العنابر</h3>
-                        <button class="btn btn-primary" onclick="addWarehouse()"><i class="fa-solid fa-plus"></i> عنبر جديد</button>
+                    <div class="empty-state" id="dashboard-empty" hidden>
+                        <i class="fa-solid fa-inbox"></i>
+                        <p>لا توجد نتائج مطابقة حاليًا.</p>
                     </div>
-                    <div class="table-responsive">
+                </section>
+            </section>
+
+            <section id="sec-warehouses" class="page-section">
+                <section class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <h3><i class="fa-solid fa-warehouse"></i> إدارة العنابر</h3>
+                            <p>أضف العنبر ثم راجع سعته وموقعه في نفس الجدول.</p>
+                        </div>
+                        <div class="panel-tools">
+                            <div class="search-box">
+                                <i class="fa-solid fa-magnifying-glass"></i>
+                                <input type="search" id="warehouses-search" placeholder="ابحث باسم العنبر أو الموقع">
+                            </div>
+                            <button type="button" class="btn btn-primary" data-open-form="warehouse-form">
+                                <i class="fa-solid fa-plus"></i>
+                                <span>عنبر جديد</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <form id="warehouse-form" class="inline-form hidden">
+                        <div class="form-grid cols-3">
+                            <label>
+                                <span>اسم العنبر</span>
+                                <input type="text" id="warehouse-name" required>
+                            </label>
+                            <label>
+                                <span>السعة الاستيعابية</span>
+                                <input type="number" id="warehouse-capacity" min="1" required>
+                            </label>
+                            <label>
+                                <span>الموقع</span>
+                                <input type="text" id="warehouse-location">
+                            </label>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary">حفظ العنبر</button>
+                            <button type="button" class="btn btn-outline" data-close-form="warehouse-form">إلغاء</button>
+                        </div>
+                    </form>
+
+                    <div class="table-wrap">
                         <table class="modern-table">
-                            <thead><tr><th>م</th><th>اسم العنبر</th><th>السعة الاستيعابية</th><th>الموقع</th></tr></thead>
+                            <thead>
+                                <tr>
+                                    <th>م</th>
+                                    <th>اسم العنبر</th>
+                                    <th>السعة</th>
+                                    <th>الموقع</th>
+                                </tr>
+                            </thead>
                             <tbody id="wh-body"></tbody>
                         </table>
                     </div>
-                </div>
-            </div>
-
-            <!-- Batches Section -->
-            <div id="sec-batches" class="page-section" style="display:none;">
-                <div class="panel glass full-width">
-                    <div class="panel-header">
-                        <h3><i class="fa-solid fa-clipboard-list"></i> إدارة وتعديل الدفعات</h3>
-                        <button class="btn btn-primary" onclick="addBatch()"><i class="fa-solid fa-plus"></i> اصدار دفعة جديدة</button>
+                    <div class="empty-state" id="warehouses-empty" hidden>
+                        <i class="fa-solid fa-warehouse"></i>
+                        <p>لا توجد عنابر مطابقة للبحث.</p>
                     </div>
-                    <div class="table-responsive">
+                </section>
+            </section>
+
+            <section id="sec-batches" class="page-section">
+                <section class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <h3><i class="fa-solid fa-clipboard-list"></i> إدارة الدورات</h3>
+                            <p>أضف دورة جديدة ثم افتح السجلات اليومية من نفس الجدول.</p>
+                        </div>
+                        <div class="panel-tools">
+                            <div class="search-box">
+                                <i class="fa-solid fa-magnifying-glass"></i>
+                                <input type="search" id="batches-search" placeholder="ابحث برقم الدورة أو التاريخ">
+                            </div>
+                            <button type="button" class="btn btn-primary" data-open-form="batch-form">
+                                <i class="fa-solid fa-plus"></i>
+                                <span>دورة جديدة</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <form id="batch-form" class="inline-form hidden">
+                        <div class="form-grid cols-4">
+                            <label>
+                                <span>رقم الدورة</span>
+                                <input type="text" id="batch-num" required>
+                            </label>
+                            <label>
+                                <span>عدد الكتاكيت</span>
+                                <input type="number" id="batch-chicks" min="1" required>
+                            </label>
+                            <label>
+                                <span>العنبر</span>
+                                <select id="batch-warehouse" required></select>
+                            </label>
+                            <label>
+                                <span>تاريخ الدخول</span>
+                                <input type="date" id="batch-date-in" required>
+                            </label>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary">حفظ الدورة</button>
+                            <button type="button" class="btn btn-outline" data-close-form="batch-form">إلغاء</button>
+                        </div>
+                    </form>
+
+                    <div class="table-wrap">
                         <table class="modern-table">
-                            <thead><tr><th>رقم الدفعة</th><th>تاريخ الدخول</th><th>عدد الكتاكيت</th><th>السجلات اليومية</th></tr></thead>
+                            <thead>
+                                <tr>
+                                    <th>رقم الدورة</th>
+                                    <th>العنبر</th>
+                                    <th>تاريخ الدخول</th>
+                                    <th>عدد الكتاكيت</th>
+                                    <th>صافي النتيجة</th>
+                                    <th>السجلات اليومية</th>
+                                </tr>
+                            </thead>
                             <tbody id="batches-body"></tbody>
                         </table>
                     </div>
-                </div>
-            </div>
-
-            <div id="sec-daily" class="page-section" style="display:none;">
-                <div class="panel glass full-width">
-                    <div class="panel-header">
-                        <h3><i class="fa-solid fa-calendar-day"></i> السجلات اليومية المزامنة مع سطح المكتب للدفعة <span id="did"></span></h3>
-                        <button class="btn btn-success" onclick="addDaily()"><i class="fa-solid fa-plus"></i> تسجيل استهلاك جديد</button>
+                    <div class="empty-state" id="batches-empty" hidden>
+                        <i class="fa-solid fa-clipboard"></i>
+                        <p>لا توجد دورات مطابقة للبحث.</p>
                     </div>
-                    <div class="table-responsive">
+                </section>
+            </section>
+
+            <section id="sec-daily" class="page-section">
+                <section class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <h3><i class="fa-solid fa-calendar-day"></i> السجلات اليومية للدورة <span id="did"></span></h3>
+                            <p id="daily-summary">يمكنك مراجعة الاستهلاك والنفوق المسجل يوميًا.</p>
+                        </div>
+                        <div class="panel-tools">
+                            <div class="search-box">
+                                <i class="fa-solid fa-magnifying-glass"></i>
+                                <input type="search" id="daily-search" placeholder="ابحث بالتاريخ أو الملاحظات">
+                            </div>
+                            <button type="button" class="btn btn-soft" id="back-to-batches">
+                                <i class="fa-solid fa-arrow-right"></i>
+                                <span>العودة للدورات</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <form id="daily-form" class="inline-form hidden">
+                        <div class="form-grid cols-4">
+                            <label>
+                                <span>التاريخ</span>
+                                <input type="date" id="daily-date" required>
+                            </label>
+                            <label>
+                                <span>رقم اليوم</span>
+                                <input type="number" id="daily-day" min="1" required>
+                            </label>
+                            <label>
+                                <span>النفوق</span>
+                                <input type="number" id="daily-dead" min="0" required>
+                            </label>
+                            <label>
+                                <span>العلف كجم</span>
+                                <input type="number" id="daily-feed" min="0" step="0.1" required>
+                            </label>
+                        </div>
+                        <label class="notes-field">
+                            <span>ملاحظات</span>
+                            <textarea id="daily-notes" rows="2" placeholder="أي ملاحظات عن الحالة أو الاستهلاك"></textarea>
+                        </label>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary">حفظ السجل</button>
+                            <button type="button" class="btn btn-outline" data-close-form="daily-form">إلغاء</button>
+                        </div>
+                    </form>
+
+                    <div class="section-actions">
+                        <button type="button" class="btn btn-primary" data-open-form="daily-form">
+                            <i class="fa-solid fa-plus"></i>
+                            <span>إضافة سجل يومي</span>
+                        </button>
+                    </div>
+
+                    <div class="table-wrap">
                         <table class="modern-table">
-                            <thead><tr><th>التاريخ</th><th>اليوم</th><th>النافق</th><th>العلف</th><th>ملاحظات</th></tr></thead>
+                            <thead>
+                                <tr>
+                                    <th>التاريخ</th>
+                                    <th>اليوم</th>
+                                    <th>النفوق</th>
+                                    <th>العلف</th>
+                                    <th>ملاحظات</th>
+                                </tr>
+                            </thead>
                             <tbody id="daily-body"></tbody>
                         </table>
                     </div>
-                </div>
-            </div>
-
+                    <div class="empty-state" id="daily-empty" hidden>
+                        <i class="fa-solid fa-calendar-xmark"></i>
+                        <p>لا توجد سجلات يومية مطابقة حاليًا.</p>
+                    </div>
+                </section>
+            </section>
         </main>
     </div>
+
     <script src="/static/script.js"></script>
 </body>
 </html>

@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>تطبيق المشرف الميداني</title>
+    <meta name="theme-color" content="#0f766e">
+    <link rel="manifest" href="/static/manifest.json">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/static/mobile.css">
+</head>
+<body>
+    <div class="bg-orb orb-1"></div>
+    <div class="bg-orb orb-2"></div>
+
+    <div class="mobile-shell">
+        <header class="mobile-header">
+            <div>
+                <p class="eyebrow">إدخال ميداني من الجوال</p>
+                <h1>سجل الدواجن</h1>
+            </div>
+            <button type="button" class="icon-btn hidden" id="logout-btn" aria-label="تسجيل الخروج">
+                <i class="fa-solid fa-right-from-bracket"></i>
+            </button>
+        </header>
+
+        <div id="feedback" class="feedback hidden"></div>
+
+        <section id="login-screen" class="screen active">
+            <div class="card">
+                <h2>دخول المشرف</h2>
+                <p class="muted">سجّل الدخول لعرض العنابر والدفعات المسموح لك بها فقط.</p>
+                <form id="login-form" class="stack-form">
+                    <label>
+                        <span>رابط الخادم</span>
+                        <input type="url" id="api-base" placeholder="http://192.168.1.10:8000" required>
+                    </label>
+                    <label>
+                        <span>اسم المستخدم</span>
+                        <input type="text" id="username" autocomplete="username" required>
+                    </label>
+                    <label>
+                        <span>كلمة المرور</span>
+                        <input type="password" id="password" autocomplete="current-password" required>
+                    </label>
+                    <button type="submit" class="btn primary">تسجيل الدخول</button>
+                </form>
+                <div class="install-note">
+                    <i class="fa-solid fa-mobile-screen-button"></i>
+                    <span>يمكن تثبيت الصفحة على أندرويد من المتصفح كاختصار على الشاشة الرئيسية.</span>
+                </div>
+            </div>
+        </section>
+
+        <section id="batches-screen" class="screen">
+            <div class="card compact">
+                <div class="user-strip">
+                    <div class="user-info">
+                        <strong id="user-name">—</strong>
+                        <span id="user-role">مشرف</span>
+                    </div>
+                    <button type="button" class="btn soft" id="refresh-batches-btn">
+                        <i class="fa-solid fa-rotate"></i>
+                        <span>تحديث</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="card compact">
+                <div class="section-title">
+                    <h2>الدفعات النشطة</h2>
+                    <span id="batch-count">0 دفعة</span>
+                </div>
+                <div id="batches-list" class="batch-list"></div>
+                <div id="batches-empty" class="empty-state hidden">
+                    <i class="fa-solid fa-clipboard"></i>
+                    <p>لا توجد دفعات نشطة لهذا المشرف حاليًا.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="daily-screen" class="screen">
+            <div class="card compact">
+                <button type="button" class="btn soft back-btn" id="back-btn">
+                    <i class="fa-solid fa-arrow-right"></i>
+                    <span>رجوع للدفعات</span>
+                </button>
+
+                <div class="selected-batch">
+                    <p class="eyebrow">الدفعة المختارة</p>
+                    <h2 id="selected-batch-title">—</h2>
+                    <div class="mini-stats">
+                        <span id="selected-batch-day">اليوم —</span>
+                        <span id="selected-batch-birds">الكتلة —</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="tabs">
+                    <button type="button" class="tab-btn active" data-tab="daily">
+                        <i class="fa-solid fa-calendar-day"></i>
+                        <span>يومي</span>
+                    </button>
+                    <button type="button" class="tab-btn" data-tab="sales">
+                        <i class="fa-solid fa-hand-holding-dollar"></i>
+                        <span>مبيعات</span>
+                    </button>
+                    <button type="button" class="tab-btn" data-tab="expenses">
+                        <i class="fa-solid fa-receipt"></i>
+                        <span>مصاريف</span>
+                    </button>
+                </div>
+
+                <!-- Daily Record Form -->
+                <div id="tab-daily" class="form-screen active">
+                    <h2>إضافة السجل اليومي</h2>
+                    <form id="daily-form" class="stack-form">
+                        <label>
+                            <span>التاريخ</span>
+                            <input type="date" id="rec-date" required>
+                        </label>
+                        <label>
+                            <span>النفوق</span>
+                            <input type="number" id="dead-count" min="0" value="0" required>
+                        </label>
+                        <label>
+                            <span>العلف كجم</span>
+                            <input type="number" id="feed-kg" min="0" step="0.1" value="0" required>
+                        </label>
+                        <label>
+                            <span>الماء لتر</span>
+                            <input type="number" id="water-ltr" min="0" step="0.1" value="0" required>
+                        </label>
+                        <label>
+                            <span>ملاحظات</span>
+                            <textarea id="notes" rows="3" placeholder="أي ملاحظات فنية أو تشغيلية"></textarea>
+                        </label>
+                        <button type="submit" class="btn primary">حفظ السجل اليومي</button>
+                    </form>
+                </div>
+
+                <!-- Sales Form -->
+                <div id="tab-sales" class="form-screen">
+                    <h2>تسجيل مبيعات</h2>
+                    <form id="sales-form" class="stack-form">
+                        <label>
+                            <span>نوع البيع</span>
+                            <select id="sale-target" required>
+                                <option value="farm">بيع عنبر (مباشر)</option>
+                                <option value="market">بيع سوق (مكاتب)</option>
+                            </select>
+                        </label>
+                        <label>
+                            <span>التاريخ</span>
+                            <input type="date" id="sale-date" required>
+                        </label>
+                        <label id="lbl-sale-entity">
+                            <span>العميل / المكتب</span>
+                            <input type="text" id="sale-entity" required>
+                        </label>
+                        <div class="grid-stats" style="margin-top:0">
+                            <label>
+                                <span>الكمية</span>
+                                <input type="number" id="sale-qty" min="1" required>
+                            </label>
+                            <label id="lbl-sale-price">
+                                <span>السعر</span>
+                                <input type="number" id="sale-price" min="0" step="0.01">
+                            </label>
+                            <label id="lbl-sale-deaths" class="hidden">
+                                <span>النافق</span>
+                                <input type="number" id="sale-deaths" min="0" value="0">
+                            </label>
+                        </div>
+                        <label>
+                            <span>صافي القيمة</span>
+                            <input type="number" id="sale-total" min="0" step="0.01" required>
+                        </label>
+                        <button type="submit" class="btn primary">حفظ عملية البيع</button>
+                    </form>
+                </div>
+
+                <!-- Expenses Form -->
+                <div id="tab-expenses" class="form-screen">
+                    <h2>تسجيل مصاريف</h2>
+                    <p class="muted" style="font-size: 0.8rem; margin-top:-8px; margin-bottom:15px">تسجيل العلاجات، الغاز، النشارة أو أي مصروفات أخرى.</p>
+                    <form id="expenses-form" class="stack-form">
+                        <label>
+                            <span>نوع المصروف</span>
+                            <select id="cost-code" required>
+                                <option value="">جاري التحميل...</option>
+                            </select>
+                        </label>
+                        <div class="grid-stats" style="margin-top:0">
+                            <label>
+                                <span>الكمية (إن وجد)</span>
+                                <input type="number" id="cost-qty" min="0" step="0.1" value="0">
+                            </label>
+                            <label>
+                                <span>المبلغ</span>
+                                <input type="number" id="cost-amount" min="0" step="0.01" required>
+                            </label>
+                        </div>
+                        <label>
+                            <span>ملاحظات</span>
+                            <textarea id="cost-notes" rows="2" placeholder="ملاحظات إضافية"></textarea>
+                        </label>
+                        <button type="submit" class="btn primary">حفظ المصروف</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card compact">
+                <div class="section-title">
+                    <h2 id="history-title">آخر السجلات</h2>
+                    <button type="button" class="btn soft" id="refresh-records-btn">
+                        <i class="fa-solid fa-rotate"></i>
+                        <span>تحديث</span>
+                    </button>
+                </div>
+                <div id="records-list" class="records-list"></div>
+                <div id="records-empty" class="empty-state hidden">
+                    <i class="fa-solid fa-calendar-day"></i>
+                    <p>لا توجد بيانات مسجلة لهذه الدفعة بعد.</p>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script src="/static/mobile.js"></script>
+</body>
+</html>
