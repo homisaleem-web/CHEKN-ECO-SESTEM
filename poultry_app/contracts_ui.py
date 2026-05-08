@@ -266,6 +266,10 @@ def create_contract_windows(deps):
             self.v_contract_notes = tk.StringVar()
             self.v_contract_active = tk.BooleanVar(value=True)
             self.v_contract_wh = tk.StringVar()
+            self.v_partner_id_no = tk.StringVar()
+            self.v_company_profit_percent = tk.StringVar(value="50")
+            self.v_partner_profit_percent = tk.StringVar(value="50")
+            self.v_archived_file_path = tk.StringVar()
 
             UILabel(top, text="اسم الشريك *", font=FT_SMALL, bg=CLR["bg"]).grid(row=0, column=0, sticky="e", padx=4, pady=6)
             UIEntry(top, textvariable=self.v_partner_name, width=22, font=FT_BODY, relief="solid").grid(row=0, column=1, sticky="ew", padx=4)
@@ -300,15 +304,25 @@ def create_contract_windows(deps):
             ent_rent_amount.grid(row=2, column=5, sticky="ew", padx=4)
             bind_numeric_entry(ent_rent_amount)
 
-            UILabel(top, text="ملاحظات", font=FT_SMALL, bg=CLR["bg"]).grid(row=3, column=0, sticky="e", padx=4)
+            UILabel(top, text="ملاحظات", font=FT_SMALL, bg=CLR["bg"]).grid(row=3, column=0, sticky="e", padx=4, pady=6)
             UIEntry(top, textvariable=self.v_contract_notes, width=40, font=FT_BODY, relief="solid").grid(row=3, column=1, columnspan=5, sticky="ew", padx=4)
 
-            tk.Checkbutton(top, text="عقد نشط", variable=self.v_contract_active, bg=CLR["bg"], activebackground=CLR["bg"], font=FT_SMALL).grid(row=4, column=5, sticky="w", padx=4, pady=6)
+            UILabel(top, text="رقم البطاقة", font=FT_SMALL, bg=CLR["bg"]).grid(row=4, column=0, sticky="e", padx=4, pady=6)
+            UIEntry(top, textvariable=self.v_partner_id_no, width=22, font=FT_BODY, relief="solid").grid(row=4, column=1, sticky="ew", padx=4)
+            UILabel(top, text="نسبة الشركة %", font=FT_SMALL, bg=CLR["bg"]).grid(row=4, column=2, sticky="e", padx=4)
+            UIEntry(top, textvariable=self.v_company_profit_percent, width=16, font=FT_BODY, relief="solid").grid(row=4, column=3, sticky="ew", padx=4)
+            UILabel(top, text="نسبة الشريك %", font=FT_SMALL, bg=CLR["bg"]).grid(row=4, column=4, sticky="e", padx=4)
+            UIEntry(top, textvariable=self.v_partner_profit_percent, width=16, font=FT_BODY, relief="solid").grid(row=4, column=5, sticky="ew", padx=4)
+
+            tk.Checkbutton(top, text="عقد نشط", variable=self.v_contract_active, bg=CLR["bg"], activebackground=CLR["bg"], font=FT_SMALL).grid(row=5, column=5, sticky="w", padx=4, pady=6)
 
             btns = UIFrame(top, bg=CLR["bg"])
-            btns.grid(row=4, column=0, columnspan=5, sticky="e", pady=6)
+            btns.grid(row=5, column=0, columnspan=5, sticky="e", pady=6)
             self.btn_save_contract = UIButton(btns, text="💾 حفظ العقد", font=FT_BODY, cursor="hand2", command=self._save_contract)
             self.btn_save_contract.pack(side="right", padx=4)
+            UIButton(btns, text="🖨️ طباعة العقد", font=FT_BODY, cursor="hand2", bootstyle="success", command=self._print_contract).pack(side="right", padx=4)
+            UIButton(btns, text="📁 إرفاق العقد", font=FT_BODY, cursor="hand2", bootstyle="info", command=self._upload_archive).pack(side="right", padx=4)
+            UIButton(btns, text="👁️ عرض العقد", font=FT_BODY, cursor="hand2", bootstyle="secondary", command=self._view_archive).pack(side="right", padx=4)
             UIButton(btns, text="📊 تقرير العقود", font=FT_BODY, cursor="hand2", command=self._open_report).pack(side="right", padx=4)
             UIButton(btns, text="🔄 تفريغ", font=FT_BODY, cursor="hand2", command=self._clear_form).pack(side="right", padx=4)
             UIButton(btns, text="🗑 حذف", font=FT_BODY, cursor="hand2", command=self._delete_contract).pack(side="right", padx=4)
@@ -385,6 +399,10 @@ def create_contract_windows(deps):
             self.v_contract_notes.set("")
             self.v_contract_active.set(True)
             self.v_contract_wh.set("")
+            self.v_partner_id_no.set("")
+            self.v_company_profit_percent.set("50")
+            self.v_partner_profit_percent.set("50")
+            self.v_archived_file_path.set("")
             for var in self._cost_vars.values():
                 var.set("")
             self.tree_contracts.selection_remove(*self.tree_contracts.selection())
@@ -411,6 +429,10 @@ def create_contract_windows(deps):
             self.v_contract_notes.set(row["notes"] or "")
             self.v_contract_active.set(bool(row["is_active"]))
             self.v_contract_wh.set(row["warehouse_name"])
+            self.v_partner_id_no.set(row.get("partner_id_no") or "")
+            self.v_company_profit_percent.set(str(row.get("company_profit_percent") or 50))
+            self.v_partner_profit_percent.set(str(row.get("partner_profit_percent") or 50))
+            self.v_archived_file_path.set(row.get("archived_file_path") or "")
             items = db.get_contract_items(cid)
             for code, var in self._cost_vars.items():
                 amount = items.get(code, {}).get("limit_amount", 0)
@@ -477,6 +499,10 @@ def create_contract_windows(deps):
                 "feed_trans_ton_rate": feed_trans_ton_rate,
                 "rent_mode": rent_mode,
                 "rent_amount": rent_amount,
+                "partner_id_no": self.v_partner_id_no.get().strip(),
+                "company_profit_percent": self.v_company_profit_percent.get().strip(),
+                "partner_profit_percent": self.v_partner_profit_percent.get().strip(),
+                "archived_file_path": self.v_archived_file_path.get().strip(),
                 "notes": self.v_contract_notes.get().strip(),
                 "is_active": self.v_contract_active.get(),
                 "item_limits": item_limits,
@@ -497,6 +523,10 @@ def create_contract_windows(deps):
                 payload["feed_trans_ton_rate"],
                 payload["rent_mode"],
                 payload["rent_amount"],
+                payload["partner_id_no"],
+                payload["company_profit_percent"],
+                payload["partner_profit_percent"],
+                payload["archived_file_path"],
                 payload["notes"],
                 payload["is_active"],
                 payload["item_limits"]
@@ -504,6 +534,59 @@ def create_contract_windows(deps):
             self._load()
             self._clear_form()
             show_success(self, "تم حفظ العقد بنجاح", status_message="تم حفظ عقد شراكة تشغيلي")
+
+        def _print_contract(self):
+            payload, err = self._collect_contract_payload()
+            if err:
+                return messagebox.showwarning("تنبيه", f"الرجاء إكمال البيانات بشكل صحيح أولاً:\n{err}", parent=self)
+            try:
+                from poultry_app.contract_printer import print_contract
+                print_contract(payload)
+            except Exception as e:
+                logger.error(f"Error printing contract: {e}")
+                messagebox.showerror("خطأ", f"حدث خطأ أثناء محاولة توليد ملف الطباعة:\n{e}", parent=self)
+
+        def _upload_archive(self):
+            import shutil
+            import os
+            sel = self.tree_contracts.selection()
+            if not sel:
+                return messagebox.showwarning("تنبيه", "الرجاء تحديد وحفظ العقد أولاً قبل إرفاق الملف.", parent=self)
+            cid = int(sel[0])
+            
+            path = filedialog.askopenfilename(
+                title="اختر ملف العقد (صورة أو PDF)",
+                filetypes=[("All Files", "*.*"), ("PDF", "*.pdf"), ("Images", "*.png;*.jpg;*.jpeg")],
+                parent=self
+            )
+            if not path:
+                return
+            
+            archive_dir = os.path.join(os.path.abspath(os.path.dirname(__file__)), "..", "archives")
+            os.makedirs(archive_dir, exist_ok=True)
+            
+            ext = os.path.splitext(path)[1]
+            new_filename = f"contract_archive_{cid}{ext}"
+            new_path = os.path.join(archive_dir, new_filename)
+            
+            try:
+                shutil.copy2(path, new_path)
+                self.v_archived_file_path.set(new_path)
+                self._save_contract()
+                show_success(self, "تم إرفاق ملف العقد وأرشفته بنجاح.", status_message="تم أرشفة العقد")
+            except Exception as e:
+                logger.error(f"Error archiving contract: {e}")
+                messagebox.showerror("خطأ", f"فشل أرشفة الملف:\n{e}", parent=self)
+
+        def _view_archive(self):
+            import os
+            path = self.v_archived_file_path.get()
+            if not path or not os.path.exists(path):
+                return messagebox.showwarning("تنبيه", "لا يوجد ملف مؤرشف لهذا العقد، أو تم حذفه من المجلد.", parent=self)
+            try:
+                os.startfile(path)
+            except Exception as e:
+                messagebox.showerror("خطأ", f"فشل فتح الملف:\n{e}", parent=self)
 
         def _delete_contract(self):
             sel = self.tree_contracts.selection()

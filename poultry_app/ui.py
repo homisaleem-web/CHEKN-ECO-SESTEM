@@ -1654,7 +1654,7 @@ class MainWindow(WindowBase):
 
         # ط¬ظ„ط¨ ط§ظ„ط¯ظپط¹ط§طھ ط§ظ„ظ†ط´ط·ط© ظپظٹ ط°ظ„ظƒ ط§ظ„طھط§ط±ظٹط®
         active_batches = db.fetch_all(
-            "SELECT * FROM v_batches WHERE date_in<=? AND (date_out IS NULL OR date_out='' OR date_out>=?) ORDER BY warehouse_name",
+            "SELECT * FROM v_batches WHERE date_in<=? AND (date_out IS NULL OR date_out='' OR date_out>=?) ORDER BY date_in DESC, warehouse_name",
             (report_date, report_date))
 
         company  = db.get_setting("company_name", "ط´ط±ظƒط© ط¢ظپط§ظ‚ ط§ظ„ط±ظٹظپ ظ„ظ„ط¯ظˆط§ط¬ظ†")
@@ -1808,14 +1808,15 @@ class MainWindow(WindowBase):
             # â”€â”€ ظ…ظپطھط§ط­ ط§ظ„ط£ظ„ظˆط§ظ† â”€â”€
             pdf.ln(4)
             pdf.set_font("Arabic","",9)
+            pdf.cell(35,5,"",0,0)
             pdf.set_fill_color(226,239,218); pdf.cell(6,5,"",1,0,"C",True)
-            pdf.cell(40,5,prepare_text("  ط£ط¯ط§ط، ط·ط¨ظٹط¹ظٹ"),0,0,"R")
+            pdf.cell(22,5," " + prepare_text("ط£ط¯ط§ط، ط·ط¨ظٹط¹ظٹ"),0,0,"L")
             pdf.set_fill_color(255,242,204); pdf.cell(6,5,"",1,0,"C",True)
-            pdf.cell(40,5,prepare_text("  ط¹ظ„ظپ ظ…ط±طھظپط¹"),0,0,"R")
+            pdf.cell(22,5," " + prepare_text("ط¹ظ„ظپ ظ…ط±طھظپط¹"),0,0,"L")
             pdf.set_fill_color(252,228,214); pdf.cell(6,5,"",1,0,"C",True)
-            pdf.cell(40,5,prepare_text("  ظ†ط§ظپظ‚ ظ…ط±طھظپط¹ / ظƒظ„ط§ظ‡ظ…ط§"),0,0,"R")
+            pdf.cell(32,5," " + prepare_text("ظ†ط§ظپظ‚ ظ…ط±طھظپط¹ / ظƒظ„ط§ظ‡ظ…ط§"),0,0,"L")
             pdf.set_fill_color(245,245,245); pdf.cell(6,5,"",1,0,"C",True)
-            pdf.cell(50,5,prepare_text("  ظ„ظ… ظٹظڈط³ط¬ظ„ ط¨ط¹ط¯"),0,0,"R")
+            pdf.cell(22,5," " + prepare_text("ظ„ظ… ظٹظڈط³ط¬ظ„ ط¨ط¹ط¯"),0,0,"L")
             pdf.ln(8)
 
         # â”€â”€ ط§ظ„طھظˆظ‚ظٹط¹ط§طھ â”€â”€

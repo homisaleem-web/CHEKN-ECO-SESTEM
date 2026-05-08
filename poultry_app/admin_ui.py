@@ -386,6 +386,21 @@ def create_admin_windows(deps):
             UIButton(btn_grid, text="📤 تصدير نسخة للخارج", font=FT_SMALL, cursor="hand2", command=self._backup_export).pack(side="right", padx=5)
             UIButton(btn_grid, text="📥 استرجاع نسخة", font=FT_SMALL, cursor="hand2", command=self._restore).pack(side="right", padx=5)
 
+            gdrive_frm = UILabelFrame(inner, text="☁️ النسخ الاحتياطي السحابي (Google Drive)", font=FT_HEADER, bg=CLR["bg"], padx=20, pady=15)
+            gdrive_frm.pack(fill="x", padx=15, pady=10)
+            UILabel(gdrive_frm, text="معدل النسخ التلقائي (بالأيام):", font=FT_SMALL, bg=CLR["bg"]).grid(row=0, column=0, sticky="e", pady=5, padx=5)
+            self.v_gdrive_freq = tk.StringVar(value=db.get_setting("gdrive_backup_freq", "1"))
+            UIEntry(gdrive_frm, textvariable=self.v_gdrive_freq, width=10, font=FT_BODY).grid(row=0, column=1, pady=5, sticky="w")
+            
+            UILabel(gdrive_frm, text="مجلد Google Drive ID (اختياري):", font=FT_SMALL, bg=CLR["bg"]).grid(row=1, column=0, sticky="e", pady=5, padx=5)
+            self.v_gdrive_folder = tk.StringVar(value=db.get_setting("gdrive_folder_id", ""))
+            UIEntry(gdrive_frm, textvariable=self.v_gdrive_folder, width=38, font=FT_BODY).grid(row=1, column=1, pady=5, sticky="w")
+            
+            btn_gdrive = UIFrame(gdrive_frm, bg=CLR["bg"])
+            btn_gdrive.grid(row=2, column=0, columnspan=2, sticky="ew", pady=10)
+            UIButton(btn_gdrive, text="💾 حفظ الإعدادات", font=FT_SMALL, cursor="hand2", command=self._save_gdrive).pack(side="right", padx=5)
+            UIButton(btn_gdrive, text="☁️ إجراء نسخ احتياطي سحابي الآن", font=FT_SMALL, cursor="hand2", command=self._trigger_gdrive_backup).pack(side="right", padx=5)
+
             tg_frm = UILabelFrame(inner, text="📱 تنبيهات Telegram اليومية", font=FT_HEADER, bg=CLR["bg"], padx=20, pady=12)
             tg_frm.pack(fill="x", padx=15, pady=10)
             UILabel(tg_frm, text="أرسل تقريراً يومياً تلقائياً لصاحب المزرعة عبر Telegram.", font=FT_TINY, bg=CLR["bg"], fg=CLR["text2"]).grid(row=0, column=0, columnspan=4, sticky="e", pady=(0, 8))
@@ -433,6 +448,23 @@ def create_admin_windows(deps):
             db.set_setting("finance_name", self.v_finance.get().strip())
             db.set_setting("auditor_name", self.v_auditor.get().strip())
             show_success(self, "تم حفظ الإعدادات بنجاح.", status_message="تم حفظ الإعدادات العامة")
+
+        def _save_gdrive(self):
+            db.set_setting("gdrive_backup_freq", self.v_gdrive_freq.get().strip())
+            db.set_setting("gdrive_folder_id", self.v_gdrive_folder.get().strip())
+            show_success(self, "تم حفظ إعدادات Google Drive بنجاح", status_message="إعدادات النسخ السحابي محفوظة")
+            
+        def _trigger_gdrive_backup(self):
+            from poultry_app.gdrive_backup import backup_to_gdrive
+            path = make_backup()
+            if path:
+                success, msg = backup_to_gdrive(path, self.v_gdrive_folder.get().strip())
+                if success:
+                    show_success(self, "تم رفع النسخة الاحتياطية إلى Google Drive بنجاح", title="نجاح", status_message="النسخ السحابي مكتمل")
+                else:
+                    messagebox.showerror("فشل الرفع السحابي", msg, parent=self)
+            else:
+                messagebox.showerror("خطأ", "فشل إنشاء النسخة الاحتياطية المحلية", parent=self)
 
         def _save_telegram(self):
             token = self.v_tg_token.get().strip()

@@ -91,6 +91,8 @@ def create_batch_form_window(deps):
             btn_frm.pack(side="bottom", fill="x")
             UIButton(btn_frm, text="💾 حفظ الدفعة", font=FT_HEADER, bg=CLR["nav"], fg="white", padx=30, pady=8, cursor="hand2", relief="flat", command=self._save).pack(side="right", padx=20)
             if self.batch_id:
+                from poultry_app.vaccinations_ui import VaccinationScheduleWindow
+                UIButton(btn_frm, text="💉 التحصينات", font=FT_BODY, bg="#e1f5fe", fg="#0277bd", padx=10, pady=8, cursor="hand2", relief="flat", bd=1, command=lambda: VaccinationScheduleWindow(self, self.batch_id)).pack(side="right", padx=4)
                 UIButton(btn_frm, text="📅 السجلات اليومية", font=FT_BODY, bg=CLR["daily_bg"], fg=CLR["accent"], padx=20, pady=8, cursor="hand2", relief="flat", bd=1, command=self._open_daily).pack(side="right", padx=4)
                 self.btn_close_toggle = UIButton(btn_frm, text="🔒 إقفال الدفعة", font=FT_BODY, bg="#ffecb3", fg="#5d4037", padx=20, pady=8, cursor="hand2", relief="flat", bd=1, command=self._toggle_batch_lock)
                 self.btn_close_toggle.pack(side="right", padx=4)

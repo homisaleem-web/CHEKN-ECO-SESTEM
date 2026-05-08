@@ -1060,7 +1060,7 @@ def build_daily_telegram_report():
     yesterday   = (date.today() - timedelta(days=1)).isoformat()
     
     active_batches = db.fetch_all(
-        "SELECT * FROM v_batches WHERE date_in<=? AND (date_out IS NULL OR date_out='' OR date_out>=?) ORDER BY warehouse_name",
+        "SELECT * FROM v_batches WHERE date_in<=? AND (date_out IS NULL OR date_out='' OR date_out>=?) ORDER BY date_in DESC, warehouse_name",
         (report_date, report_date))
     
     if not active_batches:

@@ -3140,6 +3140,15 @@ class MainWindow(WindowBase):
         self._build(); self._load_batches()
         # إرسال تقرير Telegram تلقائي (إذا كان مفعلاً)
         self.after(3000, self._auto_telegram)
+        # نسخ احتياطي تلقائي لـ Google Drive (إذا كان مفعلاً وحان وقته)
+        self.after(5000, self._auto_gdrive_backup)
+
+    def _auto_gdrive_backup(self):
+        try:
+            from poultry_app.gdrive_backup import check_auto_backup
+            check_auto_backup(db, make_backup)
+        except Exception as e:
+            logger.error(f"Error in auto gdrive backup: {e}")
 
     def _change_theme(self, event):
         if HAS_TTKB:
@@ -3178,6 +3187,7 @@ class MainWindow(WindowBase):
                 cursor="hand2", padding=(12,6)).pack(side="right", padx=4)
             ttkb.Separator(tb1, orient="vertical").pack(side="right", fill="y", padx=10, pady=2)
             for txt, cmd, bstyle in [
+                ("🔔 الإشعارات", self._open_alerts, "danger"),
                 ("📱 Telegram",   self._send_telegram_now, "info-outline"),
                 ("🤝 العقود",    self._open_contracts_manager, "warning"),
                 ("📊 عقود", self._open_contracts_report, "success"),
@@ -3524,9 +3534,9 @@ class MainWindow(WindowBase):
             pdf.cell(0,10,prepare_text("لا توجد عنابر نشطة في هذا التاريخ"),ln=True,align="C")
         else:
             # ── رؤوس الجدول (RTL) ──
-            widths_rtl = [24, 10, 11, 10, 10, 11, 10, 10, 11, 10, 13, 10, 8, 14, 28]
-            header1_rtl = ["الملاحظات", "فرق", "مطلوب", "فعلي", "فرق", "مطلوب", "فعلي", "فرق", "طبيعي", "فعلي", "طيور", "الحرارة", "", "", ""]
-            header2_rtl = ["", "ماء", "ماء", "ماء", "علف", "علف", "علف", "نافق", "نافق", "نافق", "نشطة", "مئوية", "يوم", "الدفعة", "العنبر"]
+            widths_rtl = [24, 9, 11, 9, 9, 11, 9, 11, 8, 9, 8, 10, 12, 7, 15, 28]
+            header1_rtl = ["الملاحظات", "فرق", "مطلوب", "فعلي", "فرق", "مطلوب", "فعلي", "تراكمي", "فرق", "طبيعي", "فعلي", "تراكمي", "طيور", "", "", ""]
+            header2_rtl = ["", "ماء(لتر)", "ماء(لتر)", "ماء(لتر)", "علف(ك)", "علف(ك)", "علف(ك)", "علف(كيس)", "نافق", "نافق", "نافق", "نافق", "نشطة", "يوم", "الدفعة", "العنبر"]
 
             pdf.set_fill_color(31,78,121); pdf.set_text_color(255,255,255)
             pdf.set_font("Arabic","",8)
@@ -3549,10 +3559,14 @@ class MainWindow(WindowBase):
             MORT_STD = {1:0.15,2:0.08,3:0.06,4:0.05,5:0.05,6:0.05,7:0.05,8:0.05}
             FEED_STD = {1:20,2:45,3:80,4:115,5:145,6:165,7:175,8:180}
 
+            feed_item = db.get_supply_item('feed')
+            kg_per_bag = float(feed_item['feed_kg_per_unit'] or 50) if feed_item else 50.0
+
             total_dead_all=0; total_exp_dead_all=0
             total_feed_all=0; total_exp_feed_all=0
             total_water_all=0; total_exp_water_all=0
             total_active_all=0
+            total_cum_dead_all=0; total_cum_feed_bags_all=0
 
             for i, b in enumerate(active_batches):
                 bid    = b["id"]
@@ -3579,26 +3593,45 @@ class MainWindow(WindowBase):
                 temp_actual = rec["temperature"] if rec and rec["temperature"] is not None else 21
                 notes_day   = rec["notes"]      if rec else ""
 
-                # المعدل الطبيعي
-                exp_dead = round(active * MORT_STD[week] / 100, 1)
-                exp_feed = round(active * FEED_STD[week] / 1000, 1)
-                temp_diff = max(0, temp_actual - 21)
-                exp_water = round(exp_feed * 1.8 * (1 + (temp_diff * 0.07)), 1)
+                # المعدل الطبيعي حسب المعايير المدخلة في البرنامج
+                daily_std = db.fetch_one("SELECT mort_std, feed_std, water_std FROM batch_daily_standards WHERE batch_id=? AND day_num=?", (bid, day_num))
+                if daily_std:
+                    m_std = daily_std.get("mort_std") or 0
+                    f_std = daily_std.get("feed_std") or 0
+                    w_std = daily_std.get("water_std") or 0
+                else:
+                    m_std = MORT_STD.get(week, 0.05)
+                    f_std = FEED_STD.get(week, 100)
+                    w_std = 0
+
+                exp_dead = round(active * m_std / 100, 1)
+                exp_feed = round(active * f_std / 1000, 2)
+                
+                if w_std > 0:
+                    exp_water = round(active * w_std / 1000, 1)
+                else:
+                    temp_diff = max(0, temp_actual - 21)
+                    exp_water = round(exp_feed * 1.8 * (1 + (temp_diff * 0.07)), 1)
+
+                # تراكمي نافق وعلف
+                cum_data = db.fetch_one("SELECT SUM(dead_count) as sd, SUM(feed_kg) as sf FROM daily_records WHERE batch_id=? AND rec_date<=?", (bid, report_date))
+                cum_dead = cum_data["sd"] or 0 if cum_data else 0
+                cum_feed_kg = cum_data["sf"] or 0 if cum_data else 0
+                cum_feed_bags = round(cum_feed_kg / kg_per_bag, 1)
 
                 # الفرق
                 if dead_actual is not None:
                     diff_dead = round(dead_actual - exp_dead, 1)
-                    diff_feed = round((feed_actual or 0) - exp_feed, 1)
+                    diff_feed = round((feed_actual or 0) - exp_feed, 2)
                     diff_water = round((water_actual or 0) - exp_water, 1)
                     
                     dead_str = str(dead_actual)
-                    feed_str = f"{feed_actual:.1f}" if feed_actual else "0.0"
-                    water_str = f"{water_actual:.1f}" if water_actual is not None else "0.0"
-                    temp_str = f"{temp_actual:.1f}"
+                    feed_str = f"{feed_actual:.0f}" if feed_actual else "0"
+                    water_str = f"{water_actual:.0f}" if water_actual is not None else "0"
                     
-                    diff_d_str = f"{'+' if diff_dead>0 else ''}{diff_dead:.1f}"
-                    diff_f_str = f"{'+' if diff_feed>0 else ''}{diff_feed:.1f}"
-                    diff_w_str = f"{'+' if diff_water>0 else ''}{diff_water:.1f}"
+                    diff_d_str = f"{'+' if diff_dead>0 else ''}{diff_dead:.0f}"
+                    diff_f_str = f"{'+' if diff_feed>0 else ''}{diff_feed:.0f}"
+                    diff_w_str = f"{'+' if diff_water>0 else ''}{diff_water:.0f}"
                     # تلوين حسب الحالة
                     dead_alert = diff_dead > exp_dead * 0.5 and diff_dead > 0
                     feed_alert = diff_feed > exp_feed * 0.3 and diff_feed > 0
@@ -3614,28 +3647,31 @@ class MainWindow(WindowBase):
                     total_water_all += water_actual or 0
                 else:
                     diff_d_str = "—"; diff_f_str = "—"; diff_w_str = "—"
-                    dead_str = "—"; feed_str = "—"; water_str = "—"; temp_str = "—"
+                    dead_str = "—"; feed_str = "—"; water_str = "—"
                     pdf.set_fill_color(245,245,245); fill=True
 
                 total_exp_dead_all += exp_dead
                 total_exp_feed_all += exp_feed
                 total_exp_water_all += exp_water
                 total_active_all   += active
+                total_cum_dead_all += cum_dead
+                total_cum_feed_bags_all += cum_feed_bags
 
                 pdf.set_font("Arabic","",8)
                 row_vals = [
                     notes_day or "",
                     diff_w_str,
-                    f"{exp_water:.1f}",
+                    f"{exp_water:.0f}",
                     water_str,
                     diff_f_str,
-                    f"{exp_feed:.1f}",
+                    f"{exp_feed:.0f}",
                     feed_str,
+                    f"{cum_feed_bags:.0f}",
                     diff_d_str,
-                    f"{exp_dead:.1f}",
+                    f"{exp_dead:.0f}",
                     dead_str,
+                    str(cum_dead),
                     f"{active:,}",
-                    temp_str,
                     str(day_num),
                     b["batch_num"] or str(bid),
                     b["warehouse_name"]
@@ -3647,22 +3683,24 @@ class MainWindow(WindowBase):
             # ── سطر المجاميع ──
             pdf.set_fill_color(31,78,121); pdf.set_text_color(255,255,255)
             pdf.set_font("Arabic","",9)
-            diff_dead_total = round(total_dead_all - total_exp_dead_all, 1)
-            diff_feed_total = round(total_feed_all - total_exp_feed_all, 1)
-            diff_water_total= round(total_water_all - total_exp_water_all, 1)
+            diff_dead_total = round(total_dead_all - total_exp_dead_all, 0)
+            diff_feed_total = round(total_feed_all - total_exp_feed_all, 0)
+            diff_water_total= round(total_water_all - total_exp_water_all, 0)
             totals = [
                 "",
-                f"{'+' if diff_water_total>0 else ''}{diff_water_total:.1f}",
-                f"{total_exp_water_all:.1f}",
-                f"{total_water_all:.1f}",
-                f"{'+' if diff_feed_total>0 else ''}{diff_feed_total:.1f}",
-                f"{total_exp_feed_all:.1f}",
-                f"{total_feed_all:.1f}",
-                f"{'+' if diff_dead_total>0 else ''}{diff_dead_total:.1f}",
-                f"{total_exp_dead_all:.1f}",
-                str(total_dead_all),
+                f"{'+' if diff_water_total>0 else ''}{diff_water_total:.0f}",
+                f"{total_exp_water_all:.0f}",
+                f"{total_water_all:.0f}",
+                f"{'+' if diff_feed_total>0 else ''}{diff_feed_total:.0f}",
+                f"{total_exp_feed_all:.0f}",
+                f"{total_feed_all:.0f}",
+                f"{total_cum_feed_bags_all:.0f}",
+                f"{'+' if diff_dead_total>0 else ''}{diff_dead_total:.0f}",
+                f"{total_exp_dead_all:.0f}",
+                f"{total_dead_all:.0f}",
+                str(total_cum_dead_all),
                 f"{total_active_all:,}",
-                "","", "",
+                "", "",
                 "الإجمالي"
             ]
             for w,v in zip(widths_rtl, totals):
@@ -3692,11 +3730,13 @@ class MainWindow(WindowBase):
         pdf.cell(64,12,prepare_text("المدير التنفيذي"),1,1,"C")
 
         # ── تذييل المطوّر ──
+        pdf.set_auto_page_break(False)
         pdf.set_y(-10)
         pdf.set_font("Arabic", "", 7)
         pdf.set_text_color(150, 150, 150)
         pdf.cell(0, 5, "Developed & Engineered by: Eng. Saleem Homi  |  Tel: 770199865", 0, 0, 'C')
         pdf.set_text_color(0, 0, 0)
+        pdf.set_auto_page_break(True, margin=15)
         save_path = filedialog.asksaveasfilename(
             defaultextension=".pdf", filetypes=[("PDF","*.pdf")],
             initialfile=f"التقرير_اليومي_{report_date}.pdf",
@@ -3892,6 +3932,12 @@ class MainWindow(WindowBase):
     def _open_contracts_report(self): PartnerContractsReportWindow(self)
     def _open_about(self): AboutWindow(self)
     def _open_settings(self): SystemSettingsWindow(self)
+    def _open_alerts(self):
+        try:
+            from poultry_app.alerts_ui import open_alerts_window
+            open_alerts_window(self)
+        except Exception as e:
+            logger.error(f"Error opening alerts: {e}")
     def _open_onyx_importer(self): OnyxImporterWindow(self)
     def _backup(self):
         make_backup()

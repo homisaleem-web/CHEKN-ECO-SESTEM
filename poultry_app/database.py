@@ -213,6 +213,16 @@ class DBManager:
             water_std   REAL DEFAULT 0
         );
 
+        CREATE TABLE IF NOT EXISTS batch_vaccines (
+            id           INTEGER PRIMARY KEY AUTOINCREMENT,
+            batch_id     INTEGER NOT NULL REFERENCES batches(id) ON DELETE CASCADE,
+            day_num      INTEGER NOT NULL,
+            vaccine_name TEXT NOT NULL,
+            is_done      INTEGER DEFAULT 0,
+            done_date    TEXT,
+            notes        TEXT DEFAULT ''
+        );
+
         CREATE TABLE IF NOT EXISTS cost_types (
             id         INTEGER PRIMARY KEY AUTOINCREMENT,
             code       TEXT    NOT NULL UNIQUE,
@@ -266,6 +276,10 @@ class DBManager:
             feed_trans_ton_rate REAL DEFAULT 0,
             rent_mode     TEXT    DEFAULT '',
             rent_amount   REAL    DEFAULT 0,
+            partner_id_no TEXT    DEFAULT '',
+            company_profit_percent REAL DEFAULT 50,
+            partner_profit_percent REAL DEFAULT 50,
+            archived_file_path TEXT DEFAULT '',
             notes         TEXT    DEFAULT '',
             is_active     INTEGER DEFAULT 1,
             created_at    TEXT    DEFAULT CURRENT_TIMESTAMP
@@ -373,6 +387,10 @@ class DBManager:
             ("ALTER TABLE partner_contracts ADD COLUMN feed_trans_ton_rate REAL DEFAULT 0", "partner_contracts.feed_trans_ton_rate"),
             ("ALTER TABLE partner_contracts ADD COLUMN rent_mode TEXT DEFAULT ''", "partner_contracts.rent_mode"),
             ("ALTER TABLE partner_contracts ADD COLUMN rent_amount REAL DEFAULT 0", "partner_contracts.rent_amount"),
+            ("ALTER TABLE partner_contracts ADD COLUMN partner_id_no TEXT DEFAULT ''", "partner_contracts.partner_id_no"),
+            ("ALTER TABLE partner_contracts ADD COLUMN company_profit_percent REAL DEFAULT 50", "partner_contracts.company_profit_percent"),
+            ("ALTER TABLE partner_contracts ADD COLUMN partner_profit_percent REAL DEFAULT 50", "partner_contracts.partner_profit_percent"),
+            ("ALTER TABLE partner_contracts ADD COLUMN archived_file_path TEXT DEFAULT ''", "partner_contracts.archived_file_path"),
         ]:
             try:
                 self.execute(stmt)
@@ -577,22 +595,22 @@ class DBManager:
         )
         return {r["cost_code"]: dict(r) for r in rows}
 
-    def save_partner_contract(self, contract_id, partner_name, warehouse_id, contract_name, date_from, date_to, total_limit, feed_trans_ton_rate, rent_mode, rent_amount, notes, is_active, item_limits):
+    def save_partner_contract(self, contract_id, partner_name, warehouse_id, contract_name, date_from, date_to, total_limit, feed_trans_ton_rate, rent_mode, rent_amount, partner_id_no, company_profit_percent, partner_profit_percent, archived_file_path, notes, is_active, item_limits):
         with self.get_conn() as conn:
             if contract_id:
                 conn.execute(
                     """UPDATE partner_contracts
-                       SET partner_name=?, warehouse_id=?, contract_name=?, date_from=?, date_to=?, total_limit=?, feed_trans_ton_rate=?, rent_mode=?, rent_amount=?, notes=?, is_active=?
+                       SET partner_name=?, warehouse_id=?, contract_name=?, date_from=?, date_to=?, total_limit=?, feed_trans_ton_rate=?, rent_mode=?, rent_amount=?, partner_id_no=?, company_profit_percent=?, partner_profit_percent=?, archived_file_path=?, notes=?, is_active=?
                        WHERE id=?""",
-                    (partner_name, warehouse_id, contract_name, date_from, date_to, float(total_limit or 0), float(feed_trans_ton_rate or 0), rent_mode, float(rent_amount or 0), notes, int(bool(is_active)), contract_id),
+                    (partner_name, warehouse_id, contract_name, date_from, date_to, float(total_limit or 0), float(feed_trans_ton_rate or 0), rent_mode, float(rent_amount or 0), partner_id_no, float(company_profit_percent or 50), float(partner_profit_percent or 50), archived_file_path, notes, int(bool(is_active)), contract_id),
                 )
                 cid = contract_id
             else:
                 cur = conn.execute(
                     """INSERT INTO partner_contracts
-                       (partner_name, warehouse_id, contract_name, date_from, date_to, total_limit, feed_trans_ton_rate, rent_mode, rent_amount, notes, is_active)
-                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-                    (partner_name, warehouse_id, contract_name, date_from, date_to, float(total_limit or 0), float(feed_trans_ton_rate or 0), rent_mode, float(rent_amount or 0), notes, int(bool(is_active))),
+                       (partner_name, warehouse_id, contract_name, date_from, date_to, total_limit, feed_trans_ton_rate, rent_mode, rent_amount, partner_id_no, company_profit_percent, partner_profit_percent, archived_file_path, notes, is_active)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                    (partner_name, warehouse_id, contract_name, date_from, date_to, float(total_limit or 0), float(feed_trans_ton_rate or 0), rent_mode, float(rent_amount or 0), partner_id_no, float(company_profit_percent or 50), float(partner_profit_percent or 50), archived_file_path, notes, int(bool(is_active))),
                 )
                 cid = cur.lastrowid
 
